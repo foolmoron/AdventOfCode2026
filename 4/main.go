@@ -21,7 +21,6 @@ func IterCandidates() iter.Seq[string] {
 	return func(yield func(string) bool) {
 		n := 1
 		for {
-			fmt.Println("n=", n)
 			max := len(CHARS)
 			nums := make([]int, n)
 			str := make([]byte, n)
@@ -70,7 +69,6 @@ func FindCandidateLen1(line string) int {
 			c = (c + 1) % len(candidate)
 		}
 		if match {
-			// fmt.Println(len(candidate), candidate)
 			return len(candidate)
 		}
 	}
@@ -85,9 +83,46 @@ func main1() {
 	fmt.Println(sum)
 }
 
+func isValidWithSteps(step int, line string, options *[]map[rune]struct{}) bool {
+	for l, lineChar := range line {
+		if lineChar == '?' {
+			continue
+		}
+		phase := l % step
+		for i := phase; i < len(line); i += step {
+			for _, c := range CHARS {
+				if c == lineChar {
+					continue
+				}
+				m := (*options)[i]
+				delete(m, c)
+				if len(m) == 0 {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
 func main2() {
 	line := strings.ReplaceAll(input, "\r", "")
 	line = strings.ReplaceAll(input, "\n", "")
-	count := FindCandidateLen1(strings.Trim(line, "\r\n"))
-	fmt.Println(count)
+
+	min := -1
+	for step := 1; step < len(line); step++ {
+		options := make([]map[rune]struct{}, len(line))
+		for l := range line {
+			options[l] = make(map[rune]struct{})
+			for _, c := range CHARS {
+				options[l][c] = struct{}{}
+			}
+		}
+		if isValidWithSteps(step, line, &options) {
+			min = step
+			break
+		}
+	}
+
+	fmt.Println(min)
 }
