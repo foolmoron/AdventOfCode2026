@@ -14,7 +14,7 @@ var input string
 
 func main() {
 	main1()
-	// main2()
+	main2()
 }
 
 type CommandType string
@@ -30,10 +30,10 @@ const (
 )
 
 var commandRegexes = map[CommandType]*regexp.Regexp{
-	CommandAppend: regexp.MustCompile(`\[(?<arg1>\d)\]`),
-	CommandMult:   regexp.MustCompile(`\[\*(?<arg1>\d)\]`),
-	CommandDiv:    regexp.MustCompile(`\[\/(?<arg1>\d)\]`),
-	CommandMap:    regexp.MustCompile(`\[(?<arg1>\d)->(?<arg2>\d)\]`),
+	CommandAppend: regexp.MustCompile(`\[(?<arg1>\d+)\]`),
+	CommandMult:   regexp.MustCompile(`\[\*(?<arg1>\d+)\]`),
+	CommandDiv:    regexp.MustCompile(`\[\/(?<arg1>\d+)\]`),
+	CommandMap:    regexp.MustCompile(`\[(?<arg1>\d+)->(?<arg2>\d+)\]`),
 	CommandOct:    regexp.MustCompile(`\[oct\]`),
 	CommandBksp:   regexp.MustCompile(`\[bksp\]`),
 }
@@ -52,7 +52,7 @@ func getOrZero[T any](arr []T, i int) T {
 	return zero
 }
 
-func main1() {
+func do(digitsMax int, depthMax int) {
 	split := strings.Split(input, " ")
 	cmds := make([]Command, 0, len(split))
 	for s := range split {
@@ -73,12 +73,15 @@ func main1() {
 	}
 
 	nums := make(map[int]struct{})
+	numStrs := make(map[string]struct{})
 
-	var dfs func(digits []int, cmd Command, depth int, depthMax int)
-	dfs = func(digits []int, cmd Command, depth int, depthMax int) {
+	var dfs func(digits []int, cmd Command, depth int)
+	dfs = func(digits []int, cmd Command, depth int) {
 		if depth > depthMax {
 			return
 		}
+
+		digitsPrev := slices.Clone(digits)
 
 		switch cmd.cType {
 		case CommandAppend:
@@ -132,9 +135,14 @@ func main1() {
 		case CommandBksp:
 			if len(digits) > 0 {
 				digits = digits[:len(digits)-1]
-			} else {
-				digits = make([]int, 1, 10)
 			}
+		}
+
+		for len(digits) < 1 {
+			digits = slices.Insert(digits, 0, 0)
+		}
+		if digitsMax > 0 && len(digits) > digitsMax {
+			digits = digitsPrev
 		}
 
 		// for range depth - 1 {
@@ -147,19 +155,29 @@ func main1() {
 			num += d * pow
 			pow *= 10
 		}
-		// _, e := nums[num]
-		// if !e {
-		// 	fmt.Println(num)
-		// }
+
 		nums[num] = struct{}{}
 
+		if digitsMax > 0 {
+			var numStrB strings.Builder
+			for _, d := range digits {
+				numStrB.WriteString(strconv.Itoa(d))
+			}
+			numStr := numStrB.String()
+			_, alreadyReached := numStrs[numStr]
+			if alreadyReached {
+				return
+			}
+			numStrs[numStr] = struct{}{}
+		}
+
 		for _, cmd := range cmds {
-			dfs(slices.Clone(digits), cmd, depth+1, depthMax)
+			dfs(slices.Clone(digits), cmd, depth+1)
 		}
 	}
 
 	var zeroCmd Command
-	dfs(make([]int, 1, 10), zeroCmd, 0, 3)
+	dfs([]int{0}, zeroCmd, 0)
 
 	sum := 0
 	for num := range nums {
@@ -168,6 +186,10 @@ func main1() {
 	fmt.Println(sum)
 }
 
+func main1() {
+	do(-1, 3)
+}
+
 func main2() {
-	fmt.Println(input)
+	do(4, 9999)
 }
